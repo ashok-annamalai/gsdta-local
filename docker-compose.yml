@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  localstack:
+    image: ${LOCALSTACK_IMAGE}
+    container_name: localstack
+    ports:
+      - "4566:4566"
+      - "4510-4559:4510-4559"
+    environment:
+      - SERVICES=s3
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
+      - LS_LOG=info
+      - DEBUG=1
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./bootstrap:/bootstrap"
+
+  aws:
+    image: amazon/aws-cli:2.17.33
+    container_name: aws-cli
+    profiles: ["cli"]
+    environment:
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
+    entrypoint: ["/bin/sh","-lc"]
+    command: "aws --version"
+
+  web:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile.web
+    container_name: gsdta-local
+    depends_on:
+      - localstack
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - PUBLIC_HOST=${PUBLIC_HOST}
+      - S3_BUCKET=${S3_BUCKET}
+      - SSL_CERT=/etc/nginx/certs/gsdta.local.pem
+      - SSL_KEY=/etc/nginx/certs/gsdta.local-key.pem
+    volumes:
+      - "./nginx/nginx.conf.tmpl:/etc/nginx/templates/nginx.conf.tmpl:ro"
+      - "./nginx/start.sh:/start.sh:ro"
+      - "./certs:/etc/nginx/certs:ro"
+      - "./bootstrap:/bootstrap:ro"
+    command: ["/start.sh"]

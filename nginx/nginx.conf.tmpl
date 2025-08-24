@@ -1,0 +1,57 @@
+# Rendered by start.sh using envsubst (UPSTREAM_HOST, UPSTREAM_PORT, PUBLIC_HOST, WEBSITE_HOST, SSL_CERT, SSL_KEY)
+
+worker_processes auto;
+events { worker_connections 1024; }
+
+http {
+  include       mime.types;
+  default_type  application/octet-stream;
+  sendfile      on;
+
+  upstream origin_upstream {
+    server ${UPSTREAM_HOST}:${UPSTREAM_PORT};
+    keepalive 64;
+  }
+
+  # HTTP -> HTTPS
+  server {
+    listen 80;
+    listen [::]:80;
+    server_name ${PUBLIC_HOST};
+    return 301 https://$host$request_uri;
+  }
+
+  # HTTPS vhost
+  server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${PUBLIC_HOST};
+
+    ssl_certificate     ${SSL_CERT};
+    ssl_certificate_key ${SSL_KEY};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+    add_header Strict-Transport-Security "max-age=0";
+
+    # S3-website virtual host routing (preserve website Host)
+    proxy_set_header Host ${WEBSITE_HOST};
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto https;
+
+    # conservative proxy settings
+    proxy_http_version 1.1;
+    proxy_set_header Connection close;
+    proxy_read_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_set_header Accept-Encoding "";
+
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+
+    location / {
+      proxy_pass http://origin_upstream;
+    }
+  }
+}

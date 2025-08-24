@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>GSDTA Local</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; line-height: 1.5; padding: 2rem; }
+    .card { max-width: 720px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; }
+    .ok { display: inline-block; background: #10b98122; color: #065f46; padding: 4px 10px; border-radius: 999px; font-weight: 600; }
+    code { background: #f3f4f6; padding: 2px 6px; border-radius: 6px; }
+    ul { padding-left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>It works 🎉</h1>
+    <p>This page is served locally via <strong>NGINX → LocalStack S3 Website</strong>.</p>
+    <p class="ok">Bucket: <code>gsdta-local-site</code></p>
+    <h3>Next steps</h3>
+    <ul>
+      <li>Run <code>make site-init</code> then <code>make site-sync</code> to (re)create website + upload.</li>
+      <li>Open <code>https://gsdta.local</code> in your browser.</li>
+      <li>Use <code>make curl-upstream</code> to debug the website endpoint directly.</li>
+    </ul>
+  </div>
+</body>
+</html>
